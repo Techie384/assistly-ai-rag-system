@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Assistly — Home · Agentic RAG Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body class="blueprint-bg studio-body">
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-lockup compact">
+        <span class="brand-glyph" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
+            <rect x="2" y="2" width="24" height="24" rx="7" stroke="url(#gradTop)" stroke-width="1.8" />
+            <circle cx="9" cy="14" r="2.3" fill="#F59E0B" />
+            <circle cx="19" cy="9.5" r="2.3" fill="#2DD4BF" />
+            <circle cx="19" cy="18.5" r="2.3" fill="#F59E0B" />
+            <path d="M11 13L17 10.2M11 15L17 17.8" stroke="#E2E8F0" stroke-width="1.4" stroke-linecap="round" />
+            <defs>
+              <linearGradient id="gradTop" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#F59E0B" />
+                <stop offset="1" stop-color="#2DD4BF" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <div>
+          <span class="brand-name">Assistly</span>
+          <span class="brand-tag">HOME · AGENTIC RAG</span>
+        </div>
+      </div>
+
+      <div class="corpus-pill" id="corpusStatsPill">
+        <span id="statDocs">{{ stats.document_count }}</span> docs ·
+        <span id="statChunks">{{ stats.chunk_count }}</span> chunks
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <button type="button" id="openVaultBtn" class="key-status-btn {% if user.has_llm_key %}is-live{% endif %}">
+        <span class="status-dot"></span>
+        <span id="keyStatusText">
+          {% if user.has_llm_key %}
+            {{ user.llm_provider|upper }} Key Active ({{ user.masked_llm_key }})
+          {% else %}
+            API Key Vault · Local Reasoner
+          {% endif %}
+        </span>
+      </button>
+
+      <div class="user-chip">
+        <span class="avatar-badge">{{ user.name[:1]|upper }}</span>
+        <div class="user-meta">
+          <strong>{{ user.name }}</strong>
+          <small>{{ user.email }}</small>
+        </div>
+      </div>
+
+      <a href="/logout" class="btn-ghost btn-sm">Sign Out</a>
+    </div>
+  </header>
+
+  <!-- 3-Column Studio Grid -->
+  <div class="studio-grid">
+    <!-- Left Sidebar: Knowledge Base Ingestion -->
+    <aside class="panel sidebar-panel">
+      <div class="panel-head">
+        <h2>Knowledge Base</h2>
+        <span class="mono-pill">HYBRID INDEX</span>
+      </div>
+
+      <form id="uploadForm" class="upload-box">
+        <label class="dropzone" for="fileInput">
+          <input id="fileInput" name="file" type="file" accept=".txt,.md,.json,.csv,.pdf" hidden />
+          <span class="dropzone-icon">↑</span>
+          <span id="fileLabel">Drop or select <code>.txt .md .json .pdf</code></span>
+        </label>
+        <button type="submit" class="btn-secondary btn-sm btn-full">Upload &amp; Vectorize</button>
+      </form>
+
+      <form id="pasteDocForm" class="paste-form">
+        <div class="field">
+          <label for="docTitle">Quick Note Title</label>
+          <input id="docTitle" type="text" required placeholder="e.g. Incident Runbook" />
+        </div>
+        <div class="field">
+          <label for="docContent">Paste Knowledge Snippet</label>
+          <textarea id="docContent" rows="4" required placeholder="Paste architecture notes, policy rules, or product docs..."></textarea>
+        </div>
+        <button type="submit" class="btn-primary btn-sm btn-full">Index Snippet</button>
+      </form>
+
+      <div class="doc-list-header">
+        <span>Indexed Documents</span>
+      </div>
+      <div id="docList" class="doc-list">
+        {% for doc in documents %}
+        <div class="doc-card" data-doc-id="{{ doc.id }}">
+          <div class="doc-card-main">
+            <strong>{{ doc.title }}</strong>
+            <small>{{ doc.chunk_count }} chunk(s) · {{ doc.source }}</small>
+          </div>
+          <button type="button" class="icon-delete delete-doc-btn" data-id="{{ doc.id }}" title="Remove document">✕</button>
+        </div>
+        {% endfor %}
+      </div>
+    </aside>
+
+    <!-- Center Workspace: Live 5-Stage Pipeline + Query Console -->
+    <main class="panel workspace-panel">
+      <!-- 5-Stage Agentic Pipeline Visualizer -->
+      <section class="pipeline-bar" aria-label="Agentic Pipeline Stages">
+        <div class="pipe-node" data-stage="planner">
+          <span class="pipe-num">01</span>
+          <span class="pipe-name">Planner</span>
+          <span class="pipe-ms" id="ms-planner">—</span>
+        </div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-node" data-stage="retriever">
+          <span class="pipe-num">02</span>
+          <span class="pipe-name">Retriever</span>
+          <span class="pipe-ms" id="ms-retriever">—</span>
+        </div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-node" data-stage="critic">
+          <span class="pipe-num">03</span>
+          <span class="pipe-name">Critic</span>
+          <span class="pipe-ms" id="ms-critic">—</span>
+        </div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-node" data-stage="synthesizer">
+          <span class="pipe-num">04</span>
+          <span class="pipe-name">Synthesizer</span>
+          <span class="pipe-ms" id="ms-synthesizer">—</span>
+        </div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-node" data-stage="verifier">
+          <span class="pipe-num">05</span>
+          <span class="pipe-name">Verifier</span>
+          <span class="pipe-ms" id="ms-verifier">—</span>
+        </div>
+      </section>
+
+      <!-- Conversation / Answer Stream -->
+      <section id="chatStream" class="chat-stream">
+        <div class="welcome-card">
+          <span class="mono-pill">ASSISTLY PIPELINE READY</span>
+          <h1>Ask your Knowledge Base anything.</h1>
+          <p>
+            Every prompt travels through <strong>Planner → Retriever → Critic → Synthesizer → Verifier</strong>.
+            Try a starter question or upload your own documents on the left.
+          </p>
+          <div class="starter-prompts">
+            <button type="button" class="starter-chip" data-prompt="How does Assistly's 5-stage Agentic RAG pipeline work and how does the Critic Agent self-correct?">
+              How does the 5-stage Critic loop self-correct?
+            </button>
+            <button type="button" class="starter-chip" data-prompt="Explain how Assistly secures sessions and X-API-Key endpoints.">
+              How does Assistly secure API keys &amp; sessions?
+            </button>
+            <button type="button" class="starter-chip" data-prompt="How are documents chunked and scored in hybrid retrieval?">
+              How are chunks scored in hybrid search?
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Query Composer -->
+      <form id="queryForm" class="composer">
+        <div class="composer-row">
+          <textarea
+            id="queryInput"
+            rows="2"
+            required
+            placeholder="Ask a complex question across your indexed documents..."
+          ></textarea>
+          <div class="composer-actions">
+            <label class="topk-select">
+              <span>Top-K</span>
+              <select id="topKSelect">
+                <option value="3">3</option>
+                <option value="4" selected>4</option>
+                <option value="6">6</option>
+              </select>
+            </label>
+            <button type="submit" id="runPipelineBtn" class="btn-primary">
+              Run Pipeline →
+            </button>
+          </div>
+        </div>
+      </form>
+    </main>
+
+    <!-- Right Inspector: Agent Execution Trace & Source Citations -->
+    <aside class="panel inspector-panel">
+      <div class="inspector-tabs">
+        <button type="button" class="insp-tab is-active" data-insp="trace">Agent Trace</button>
+        <button type="button" class="insp-tab" data-insp="citations">Citations</button>
+      </div>
+
+      <div id="tracePane" class="insp-pane">
+        <div class="empty-state">
+          Run a query to inspect step-by-step agent decisions, sub-queries, critic rewrites, and latency.
+        </div>
+      </div>
+
+      <div id="citationsPane" class="insp-pane is-hidden">
+        <div class="empty-state">
+          Verified source chunks and hybrid relevance scores will appear here after your query runs.
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- API Key Vault Modal -->
+  <div id="vaultModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="vaultTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="mono-pill">CREDENTIALS &amp; GOVERNANCE</span>
+          <h3 id="vaultTitle">Assistly API Key Vault</h3>
+        </div>
+        <button type="button" id="closeVaultBtn" class="icon-delete">✕</button>
+      </div>
+
+      <div class="vault-section">
+        <h4>1. External LLM API Key (Gemini or OpenAI)</h4>
+        <p class="muted-text">Powers neural query planning, dense embeddings, and live synthesis. Leave blank to use Assistly's deterministic local reasoner.</p>
+        <form id="llmKeyForm" class="vault-form">
+          <div class="vault-row">
+            <select id="vaultProvider">
+              <option value="gemini" {% if user.llm_provider == 'gemini' %}selected{% endif %}>Google Gemini</option>
+              <option value="openai" {% if user.llm_provider == 'openai' %}selected{% endif %}>OpenAI</option>
+            </select>
+            <input id="vaultLlmKey" type="password" placeholder="Paste new API key (leave empty to clear)" />
+            <button type="submit" class="btn-primary btn-sm">Save Key</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="vault-section">
+        <h4>2. Assistly Client API Key (<code>X-API-Key</code>)</h4>
+        <p class="muted-text">Use this key to call Assistly's <code>/api/v1/query</code> and <code>/api/v1/documents</code> endpoints from Python or cURL.</p>
+        <div class="client-key-bar">
+          <code id="clientApiKeyDisplay">{{ user.client_api_key }}</code>
+          <button type="button" id="copyClientKeyBtn" class="btn-secondary btn-sm">Copy</button>
+          <button type="button" id="regenClientKeyBtn" class="btn-ghost btn-sm">Rotate</button>
+        </div>
+
+        <pre class="code-snippet" id="curlSnippet">curl -X POST http://127.0.0.1:8000/api/v1/query \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: {{ user.client_api_key }}" \
+  -d '{"query": "How does the Critic Agent work?"}'</pre>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast is-hidden" role="status"></div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

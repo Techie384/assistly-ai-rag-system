@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Assistly — Sign In to Agentic RAG Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body class="blueprint-bg">
+  <div class="aura aura-amber"></div>
+  <div class="aura aura-teal"></div>
+
+  <main class="login-shell">
+    <!-- Left Architectural Showcase -->
+    <section class="login-showcase">
+      <div class="brand-lockup">
+        <span class="brand-glyph" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <rect x="2" y="2" width="24" height="24" rx="7" stroke="url(#gradA)" stroke-width="1.8" />
+            <circle cx="9" cy="14" r="2.3" fill="#F59E0B" />
+            <circle cx="19" cy="9.5" r="2.3" fill="#2DD4BF" />
+            <circle cx="19" cy="18.5" r="2.3" fill="#F59E0B" />
+            <path d="M11 13L17 10.2M11 15L17 17.8" stroke="#E2E8F0" stroke-width="1.4" stroke-linecap="round" />
+            <defs>
+              <linearGradient id="gradA" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#F59E0B" />
+                <stop offset="1" stop-color="#2DD4BF" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <div>
+          <span class="brand-name">Assistly</span>
+          <span class="brand-tag">AGENTIC RAG STUDIO</span>
+        </div>
+      </div>
+
+      <h1 class="hero-title">
+        Retrieval that <span class="text-copper">thinks</span>,<br />
+        critiques, and <span class="text-teal">verifies</span>.
+      </h1>
+      <p class="hero-subtitle">
+        Sign in to orchestrate a 5-stage self-correcting RAG pipeline with hybrid BM25 + vector search,
+        citation verification, and dual API key governance.
+      </p>
+
+      <div class="blueprint-diagram" aria-label="Agentic Pipeline Overview">
+        <div class="diagram-header">
+          <span class="mono-pill">PIPELINE BLUEPRINT v1.0</span>
+          <span class="live-dot"><span></span>READY</span>
+        </div>
+        <div class="diagram-nodes">
+          <div class="bp-node active">
+            <span class="bp-idx">01</span>
+            <div>
+              <strong>Planner</strong>
+              <small>Decomposes multi-hop intent</small>
+            </div>
+          </div>
+          <div class="bp-node">
+            <span class="bp-idx">02</span>
+            <div>
+              <strong>Retriever</strong>
+              <small>Hybrid BM25 + dense cosine</small>
+            </div>
+          </div>
+          <div class="bp-node">
+            <span class="bp-idx">03</span>
+            <div>
+              <strong>Critic Loop</strong>
+              <small>Grades &amp; rewrites weak hits</small>
+            </div>
+          </div>
+          <div class="bp-node">
+            <span class="bp-idx">04</span>
+            <div>
+              <strong>Synthesizer</strong>
+              <small>Grounded Gemini / OpenAI output</small>
+            </div>
+          </div>
+          <div class="bp-node">
+            <span class="bp-idx">05</span>
+            <div>
+              <strong>Verifier</strong>
+              <small>Audits citations &amp; confidence</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="feature-strip">
+        <div class="feature-chip">PBKDF2 + Signed Sessions</div>
+        <div class="feature-chip">X-API-Key REST Endpoints</div>
+        <div class="feature-chip">Live Trace Telemetry</div>
+      </div>
+    </section>
+
+    <!-- Right Auth Gate Card -->
+    <section class="auth-panel">
+      <div class="auth-card">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab {% if active_tab != 'register' %}is-active{% endif %}" data-tab="login">
+            Sign In
+          </button>
+          <button type="button" class="auth-tab {% if active_tab == 'register' %}is-active{% endif %}" data-tab="register">
+            Create Account
+          </button>
+        </div>
+
+        {% if error %}
+        <div class="alert-banner" role="alert">
+          {{ error }}
+        </div>
+        {% endif %}
+
+        <!-- Sign In Form -->
+        <form id="loginForm" action="/login" method="post" class="auth-form {% if active_tab == 'register' %}is-hidden{% endif %}">
+          <div class="field">
+            <label for="loginEmail">Work Email</label>
+            <input id="loginEmail" name="email" type="email" required placeholder="admin@assistly.ai" autocomplete="email" />
+          </div>
+
+          <div class="field">
+            <label for="loginPassword">Password</label>
+            <div class="input-with-action">
+              <input id="loginPassword" name="password" type="password" required placeholder="Enter your password" autocomplete="current-password" />
+              <button type="button" class="toggle-vis" data-target="loginPassword">Show</button>
+            </div>
+          </div>
+
+          <div class="api-key-box">
+            <div class="api-key-box-head">
+              <span>LLM API Key <small>(optional at sign-in)</small></span>
+              <select name="llm_provider" aria-label="LLM Provider">
+                <option value="gemini" selected>Gemini</option>
+                <option value="openai">OpenAI</option>
+              </select>
+            </div>
+            <input name="llm_api_key" type="password" placeholder="Paste Gemini or OpenAI API key (or use Local Reasoner)" autocomplete="off" />
+          </div>
+
+          <button type="submit" class="btn-primary btn-full">
+            Enter Assistly Studio →
+          </button>
+
+          <div class="demo-helper">
+            <div>
+              <span class="mono-label">DEMO ACCESS</span>
+              <code>{{ demo_email }} / {{ demo_password }}</code>
+            </div>
+            <button type="button" id="fillDemoBtn" class="btn-ghost btn-sm">Auto-fill</button>
+          </div>
+        </form>
+
+        <!-- Register Form -->
+        <form id="registerForm" action="/register" method="post" class="auth-form {% if active_tab != 'register' %}is-hidden{% endif %}">
+          <div class="field">
+            <label for="regName">Full Name</label>
+            <input id="regName" name="name" type="text" required placeholder="Ada Lovelace" />
+          </div>
+
+          <div class="field">
+            <label for="regEmail">Email Address</label>
+            <input id="regEmail" name="email" type="email" required placeholder="you@company.com" autocomplete="email" />
+          </div>
+
+          <div class="field">
+            <label for="regPassword">Password <small>(min 6 chars)</small></label>
+            <div class="input-with-action">
+              <input id="regPassword" name="password" type="password" minlength="6" required placeholder="Create a strong password" autocomplete="new-password" />
+              <button type="button" class="toggle-vis" data-target="regPassword">Show</button>
+            </div>
+          </div>
+
+          <div class="api-key-box">
+            <div class="api-key-box-head">
+              <span>LLM API Key <small>(auto-generates Assistly key too)</small></span>
+              <select name="llm_provider" aria-label="LLM Provider">
+                <option value="gemini" selected>Gemini</option>
+                <option value="openai">OpenAI</option>
+              </select>
+            </div>
+            <input name="llm_api_key" type="password" placeholder="Optional: AIza... or sk-..." autocomplete="off" />
+          </div>
+
+          <button type="submit" class="btn-primary btn-full">
+            Create Account &amp; Launch →
+          </button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/js/login.js"></script>
+</body>
+</html>
